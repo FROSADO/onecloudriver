@@ -1,0 +1,27 @@
+goos: linux
+goarch: amd64
+pkg: github.com/frosado/onecloudriver/internal/fs
+cpu: AMD Ryzen 5 6600H with Radeon Graphics         
+BenchmarkLookup-12                           	     200	        22.59 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRead_4KB-12                         	     200	     55417 ns/op	  73.91 MB/s	       1 B/op	       0 allocs/op
+BenchmarkWrite_4KB-12                        	     200	     12119 ns/op	 337.98 MB/s	     634 B/op	       6 allocs/op
+BenchmarkReaddir_1k-12                       	     200	     93047 ns/op	   55054 B/op	       8 allocs/op
+BenchmarkSerializeAll_FullTree-12            	     200	   6879476 ns/op	    240000 bytes-written	 1002186 B/op	    7852 allocs/op
+BenchmarkSerializeDirty_OneMutation-12       	     200	   3427487 ns/op	       240.0 bytes-written	   28468 B/op	     123 allocs/op
+BenchmarkTTLSweepBuckets_50k-12              	     200	    422359 ns/op	  143912 B/op	      26 allocs/op
+BenchmarkTTLSweepBucketsFullWindow_50k-12    	     200	   3201727 ns/op	 1594958 B/op	     172 allocs/op
+BenchmarkTTLSweepFullScan_50k-12             	     200	   9205356 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSizeEviction_50k-12                 	     200	        57.97 ns/op	       1 B/op	       0 allocs/op
+BenchmarkFullSweep_50k-12                    	     200	    191365 ns/op	   15513 B/op	     231 allocs/op
+BenchmarkContentCacheEvictionSelection/heap/1000-12         	     200	    241435 ns/op	   88240 B/op	    1003 allocs/op
+BenchmarkContentCacheEvictionSelection/directory-scan/1000-12         	     200	   1858304 ns/op	  741977 B/op	    6019 allocs/op
+BenchmarkContentCacheEvictionSelection/heap/10000-12                  	     200	   2896806 ns/op	  881969 B/op	   10003 allocs/op
+BenchmarkContentCacheEvictionSelection/directory-scan/10000-12        	     200	  21397261 ns/op	 7722303 B/op	   60030 allocs/op
+BenchmarkPreWarm_Depth2_100Items-12                                   	     200	     10148 ns/op	    8203 B/op	      41 allocs/op
+BenchmarkPreWarm_Depth3_1000Items-12                                  	     200	    172624 ns/op	  131480 B/op	     731 allocs/op
+BenchmarkPreWarm_Depth0_NoOp-12                                       	     200	         4.055 ns/op	       0 B/op	       0 allocs/op
+BenchmarkGetChildren_CacheHit-12                                      	     200	       575.5 ns/op	     624 B/op	       4 allocs/op
+BenchmarkContentCache_ReadAll-12                                      	     200	   3802416 ns/op	2206.13 MB/s	17063749 B/op	      31 allocs/op
+BenchmarkContentCache_Snapshot-12                                     	     200	    345005 ns/op	24314.48 MB/s	    1006 B/op	      13 allocs/op
+PASS
+ok  	github.com/frosado/onecloudriver/internal/fs	12.432s

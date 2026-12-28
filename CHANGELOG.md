@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.1.7] - 2026-12-28
+
+### Added
+- feat(pkg): Arch/CachyOS package target — `make arch` builds a pacman-installable `.pkg.tar.zst` (binary in `/usr/local/bin`, man pages EN+ES, docs, license and the systemd user unit) with only `bsdtar` + `zstd`; the release workflow verifies, signs and publishes it next to the `.deb`/`.rpm` (Closes #167) (#168) — `29ac86d`
+- feat(service): add `onecloudriver service restart` (#155) — `d6eb078`
+
+### Fixed
+- fix(fs): protect in-use folders from size-limit eviction — population now counts as activity and size eviction is idle-aware (5 s grace), so a freshly listed folder is no longer evicted before its first cache hit under `cacheMaxEntries` pressure (Closes #152) (#154) — `6dbf4b9`
+- fix(cli): reject `--cache-max-size` values above `math.MaxInt64` instead of letting the `uint64 -> int64` cast wrap to a negative "unlimited" size (gosec G115; Closes #169) (#168) — `29ac86d`
+
+### Changed
+- perf(fs): singleflight per-folder children fetch — concurrent `Lookup`/`Readdir` on a cold folder share one Graph listing instead of stampeding it; the shared fetch is context-safe and in-flight folders are skipped by the TTL/size sweeps (Closes #153) (#156) — `54093d0`
+- ci(lint): migrate golangci-lint configs to v2 and install the `/v2` module in the Lint and Security Audit jobs (Closes #163) (#164) — `ab5011a`
+- chore(deps): bump the Go toolchain to 1.26.12 (stdlib govulncheck advisories; Closes #170) and `golang.org/x/text`, `golang.org/x/sys`, `go-humanize` — `29ac86d`, `54093d0`
+
+### Documentation
+- docs: document the singleflight stampede protection strategy (#158) (#159) — `5cbe5bf`
+
+### Other
+- chore(bench): resolve the FUSE benchmark account at run time (`bench/lib_account.sh`) instead of shipping a hardcoded personal address; raw `bench/results/*.json` samples are now gitignored (Closes #161) (#162) — `5dddffa`
+- bench/perf: add the v0.1.7 snapshot (`coverage-v0.1.7.out`, `benchmark-v0.1.7.txt`)
+
+---
+
 ## [0.1.6] - 2026-09-06
 
 ### Added
@@ -191,6 +215,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[0.1.7]: https://github.com/FROSADO/onecloudriver/releases/tag/v0.1.7
 [0.1.6]: https://github.com/FROSADO/onecloudriver/releases/tag/v0.1.6
 [0.1.5]: https://github.com/FROSADO/onecloudriver/releases/tag/v0.1.5
 [0.1.4]: https://github.com/FROSADO/onecloudriver/releases/tag/v0.1.4
