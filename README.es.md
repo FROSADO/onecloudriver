@@ -100,6 +100,25 @@ sudo zypper install ./onecloudriver-0.1.4-1.x86_64.rpm
 El .rpm instala el binario en `/usr/local/bin`, la página de manual (`man onecloudriver`),
 la plantilla de servicio systemd y la documentación en `/usr/share/doc/onecloudriver/`.
 
+### Desde paquete .pkg.tar.zst (Arch Linux / CachyOS)
+
+```bash
+# Descargar el paquete de pacman
+wget https://github.com/FROSADO/onecloudriver/releases/download/v0.1.4/onecloudriver-0.1.4-1-x86_64.pkg.tar.zst
+```
+
+Instálalo con pacman (funciona en Arch Linux, CachyOS, Manjaro, EndeavourOS y
+cualquier derivado de Arch; `fuse3` está en los repositorios oficiales y se
+resuelve automáticamente):
+
+```bash
+sudo pacman -U ./onecloudriver-0.1.4-1-x86_64.pkg.tar.zst
+```
+
+El paquete instala el binario en `/usr/local/bin`, las dos páginas de manual, la
+plantilla de servicio systemd, la documentación en `/usr/share/doc/onecloudriver/`
+y la licencia en `/usr/share/licenses/onecloudriver/`.
+
 ### Desde código
 
 ```bash
@@ -121,6 +140,9 @@ sudo apt-get install fuse3
 
 # Fedora
 sudo dnf install fuse3-libs fuse3
+
+# Arch Linux / CachyOS
+sudo pacman -S fuse3
 ```
 
 ## ✅ Verificación de artefactos de release
@@ -271,6 +293,7 @@ make coverage
 make dist          # Zip con binario + manual
 make deb           # Paquete .deb
 make rpm           # Paquete .rpm (requiere rpm-build)
+make arch          # Paquete .pkg.tar.zst para Arch/CachyOS (requiere bsdtar + zstd)
 
 # Release
 make release-check # Checklist pre-release (solo lectura)
@@ -309,7 +332,7 @@ Qué hace el script:
    en la documentación (`docs/MANUAL*.md`, man pages).
 6. **Commit + tag + push** — commitea los cambios, crea el tag anotado `vX.Y.Z` y hace push.
    El [workflow Release](.github/workflows/release.yml) compila entonces los artefactos
-   (zip, `.deb`, `.rpm`) y crea la GitHub Release.
+   (zip, `.deb`, `.rpm`, `.pkg.tar.zst`) y crea la GitHub Release.
 7. **Monitorización** — vigila el run del workflow y verifica la release publicada.
 
 > **Requisitos:** [GitHub CLI](https://cli.github.com/) autenticada (`gh auth login`).

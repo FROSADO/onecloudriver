@@ -46,6 +46,19 @@ sudo zypper install ./onecloudriver-0.1.4-1.x86_64.rpm
 El paquete instala el binario en `/usr/local/bin`, la página de manual (`man onecloudriver`),
 la plantilla de servicio systemd y la documentación en `/usr/share/doc/onecloudriver/`.
 
+### Desde el paquete de Arch (.pkg.tar.zst)
+
+Para Arch Linux y sus derivados (CachyOS, Manjaro, EndeavourOS, ...):
+
+```bash
+sudo pacman -U ./onecloudriver-0.1.4-1-x86_64.pkg.tar.zst
+```
+
+`fuse3` se resuelve automáticamente desde los repositorios oficiales. El paquete
+incluye además las dos páginas de manual, la licencia en
+`/usr/share/licenses/onecloudriver/` y la misma unit de systemd de usuario que el
+`.deb`/`.rpm`.
+
 ### Requisitos
 
 - **FUSE**: `sudo apt install fuse3` (o `fuse` en distribuciones antiguas)
@@ -492,7 +505,7 @@ systemctl --user daemon-reload
 
 ### La unit de servicio empaquetada (deb/rpm)
 
-Instalar el paquete `.deb` o `.rpm` también incluye una plantilla de servicio
+Instalar el paquete `.deb`, `.rpm` o `.pkg.tar.zst` también incluye una plantilla de servicio
 systemd **de usuario** en `/usr/lib/systemd/user/onecloudriver@.service`:
 
 ```ini
