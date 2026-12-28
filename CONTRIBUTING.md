@@ -43,7 +43,7 @@ synchronization and asynchronous uploads.
 
 Requirements:
 
-- Go 1.26.7+ (see `go.mod`)
+- Go 1.26.12+ (see `go.mod`)
 - Linux with FUSE (`fuse3`) for the integration tests
 - `make` for the common tasks
 
@@ -77,7 +77,7 @@ a **persistent** binary — otherwise the service fails at runtime with
 | How you run it | `ExecStart=` points to | Result |
 |---|---|---|
 | `make build`, then `./onecloudriver service install` | the built binary (persists) | ✅ recommended |
-| installed binary (`.deb`/`.rpm`/`make install`) | `/usr/local/bin/onecloudriver` | ✅ |
+| installed binary (`.deb`/`.rpm`/`.pkg.tar.zst`/`make install`) | `/usr/local/bin/onecloudriver` | ✅ |
 | `go run ./cmd/onecloudriver service install` | `/tmp/go-build*/.../exe/onecloudriver` (deleted on exit) | ❌ stale path |
 | `go test` exercising `InstallService` | a `*.test` binary (rejected) | ❌ fails fast |
 

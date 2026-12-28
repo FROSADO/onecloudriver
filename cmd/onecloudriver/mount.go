@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"path/filepath"
 
 	"github.com/dustin/go-humanize"
@@ -73,11 +74,11 @@ New values are automatically saved for the next session, except
 			config.CacheMaxEntries = cacheMaxEntries
 		}
 		if cacheMaxSizeStr, _ := cmd.Flags().GetString("cache-max-size"); cacheMaxSizeStr != "" && cacheMaxSizeStr != "0" {
-			maxSize, err := humanize.ParseBytes(cacheMaxSizeStr)
+			maxSize, err := parseCacheMaxSize(cacheMaxSizeStr)
 			if err != nil {
-				return fmt.Errorf("invalid value for --cache-max-size: %w", err)
+				return err
 			}
-			config.CacheMaxSize = int64(maxSize)
+			config.CacheMaxSize = maxSize
 		}
 
 		// Advanced flags
@@ -193,6 +194,22 @@ func applyPreWarmDepthFlag(cmd *cobra.Command, cfg *fs.MountConfig) error {
 	}
 	cfg.PreWarmDepth = depth
 	return nil
+}
+
+// parseCacheMaxSize parses the --cache-max-size flag value into a byte count.
+// humanize.ParseBytes returns a uint64, so the value is bounds-checked against
+// math.MaxInt64 before the conversion to int64: an unchecked cast would wrap to
+// a negative number, and CacheMaxSize <= 0 means "unlimited", silently
+// disabling the disk limit the user asked for (gosec G115, issue #169).
+func parseCacheMaxSize(s string) (int64, error) {
+	size, err := humanize.ParseBytes(s)
+	if err != nil {
+		return 0, fmt.Errorf("invalid value for --cache-max-size: %w", err)
+	}
+	if size > math.MaxInt64 {
+		return 0, fmt.Errorf("invalid value for --cache-max-size: %s is too large (max %d bytes)", s, int64(math.MaxInt64))
+	}
+	return int64(size), nil
 }
 
 // registerMountCmd adds the mount command's flags and registers it in root.

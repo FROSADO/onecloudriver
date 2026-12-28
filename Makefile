@@ -1,4 +1,4 @@
-.PHONY: build test test-unit test-integration test-all bench crash-sim clean lint lint-all lint-security setup-fuse security-audit dist deb rpm release release-check docs docs-clean help
+.PHONY: build test test-unit test-integration test-all bench crash-sim clean lint lint-all lint-security setup-fuse security-audit dist deb rpm arch release release-check docs docs-clean help
 # ──── Variables ────
 BINARY     := onecloudriver
 CMD_DIR    := ./cmd/onecloudriver
@@ -79,6 +79,42 @@ endif
 RPM_NAME := $(BINARY)-$(RPM_VERSION)-$(RPM_RELEASE).$(RPM_ARCH)
 
 RPMBUILD_DIR := $(PWD)/rpmbuild
+
+# ──── Arch Linux package versioning ────
+# pacman (like RPM) forbids hyphens inside pkgver: "v0.1.0-3-gbf99c4f"
+# becomes pkgver=0.1.0 and pkgrel=3.gbf99c4f; a clean tag yields pkgrel=1.
+
+PKG_VERSION := $(_BASE_VERSION)
+ifeq ($(_GIT_SUFFIX),)
+    PKG_RELEASE := 1
+else
+    PKG_RELEASE := $(shell echo $(_GIT_SUFFIX) | tr '-' '.')
+endif
+
+# ──── Arch Linux architecture mapping ────
+# GOARCH names differ from pacman's: amd64 → x86_64, arm64 → aarch64, ...
+# Plain x86_64 (not x86_64_v3) so the package installs on any Arch/CachyOS
+# machine, not only on v3-optimized ones.
+
+ifeq ($(ARCH),amd64)
+    PKG_ARCH := x86_64
+else ifeq ($(ARCH),386)
+    PKG_ARCH := i686
+else ifeq ($(ARCH),arm64)
+    PKG_ARCH := aarch64
+else ifeq ($(ARCH),arm)
+    PKG_ARCH := armv7h
+else ifeq ($(ARCH),riscv64)
+    PKG_ARCH := riscv64
+else
+    PKG_ARCH := $(ARCH)
+endif
+
+# Final package name per pacman conventions: <name>-<pkgver>-<pkgrel>-<arch>
+PKG_NAME := $(BINARY)-$(PKG_VERSION)-$(PKG_RELEASE).$(PKG_ARCH)
+PKG_FILE := $(PKG_NAME).pkg.tar.zst
+
+ARCHBUILD_DIR := /tmp/arch-pkg
 
 # Use bash to have pipefail
 SHELL := /bin/bash
@@ -211,8 +247,8 @@ clean:
 	rm -f coverage.out coverage.html
 	rm -f .race.*
 	rm -f audit-report.txt
-	@rm -rf $(PWD)/rpmbuild
-	@rm -f *.rpm
+	@rm -rf $(PWD)/rpmbuild $(ARCHBUILD_DIR)
+	@rm -f *.rpm *.pkg.tar.zst
 	find . -name '__debug_bin*' -delete 2>/dev/null || true
 	# Clean up orphaned FUSE mounts (just in case)
 	@for mp in $$(mount | grep 'onecloudriver' | awk '{print $$3}' 2>/dev/null); do \
@@ -559,6 +595,120 @@ rpm: build
 	@echo " Package contents:"
 	@rpm -qpl $(RPM_NAME).rpm
 
+# ──── Arch Linux Package (pacman) ────
+
+# arch: Generates a pacman-installable .pkg.tar.zst package for Arch Linux and
+# its derivatives (CachyOS, Manjaro, EndeavourOS, Garuda).
+# Requires only bsdtar (libarchive) and zstd — no makepkg/pacman needed, so the
+# Ubuntu release runner can build it too.
+#
+# make arch
+# sudo pacman -U ./onecloudriver-0.1.0-1-x86_64.pkg.tar.zst
+#
+# The package includes:
+#   - Binary in /usr/local/bin/ (same path as the .deb/.rpm so the packaged
+#     systemd user unit's ExecStart stays valid)
+#   - Man pages (English + Spanish) in /usr/share/man/
+#   - Documentation in /usr/share/doc/onecloudriver/
+#   - License in /usr/share/licenses/onecloudriver/
+#   - Systemd user service template in /usr/lib/systemd/user/
+arch: build
+	@echo "📦 Generating .pkg.tar.zst (Arch Linux / CachyOS) package..."
+	@if ! command -v bsdtar &>/dev/null; then \
+		echo "❌ bsdtar not found. Install libarchive:"; \
+		echo "   Arch/CachyOS:  sudo pacman -S libarchive"; \
+		echo "   Debian/Ubuntu: sudo apt-get install libarchive-tools"; \
+		exit 1; \
+	fi
+	@if ! command -v zstd &>/dev/null; then \
+		echo "❌ zstd not found. Install it:"; \
+		echo "   Arch/CachyOS:  sudo pacman -S zstd"; \
+		echo "   Debian/Ubuntu: sudo apt-get install zstd"; \
+		exit 1; \
+	fi
+	@echo "   Version: $(PKG_VERSION)"
+	@echo "   Release: $(PKG_RELEASE)"
+	@echo "   Arch:    $(PKG_ARCH)"
+	@echo ""
+	@rm -rf $(ARCHBUILD_DIR)
+	@mkdir -p $(ARCHBUILD_DIR)/usr/local/bin
+	@mkdir -p $(ARCHBUILD_DIR)/usr/share/man/man1
+	@mkdir -p $(ARCHBUILD_DIR)/usr/share/man/es/man1
+	@mkdir -p $(ARCHBUILD_DIR)/usr/share/doc/$(BINARY)
+	@mkdir -p $(ARCHBUILD_DIR)/usr/share/licenses/$(BINARY)
+	@mkdir -p $(ARCHBUILD_DIR)/usr/lib/systemd/user
+	@# Binary
+	@install -m 755 $(BINARY) $(ARCHBUILD_DIR)/usr/local/bin/$(BINARY)
+	@# Man pages (English default + Spanish localized; man selects by locale)
+	@gzip -c docs/onecloudriver.1 > $(ARCHBUILD_DIR)/usr/share/man/man1/$(BINARY).1.gz
+	@gzip -c docs/onecloudriver.1.es > $(ARCHBUILD_DIR)/usr/share/man/es/man1/$(BINARY).1.gz
+	@# Documentation
+	@cp docs/MANUAL.md $(ARCHBUILD_DIR)/usr/share/doc/$(BINARY)/README.md
+	@# License (Arch layout: /usr/share/licenses/<pkg>/)
+	@if [ -f LICENSE ]; then \
+		cp LICENSE $(ARCHBUILD_DIR)/usr/share/licenses/$(BINARY)/LICENSE; \
+	else \
+		echo "GPLv3 License - See https://github.com/FROSADO/onecloudriver" > $(ARCHBUILD_DIR)/usr/share/licenses/$(BINARY)/LICENSE; \
+	fi
+	@# Systemd user service template (same path as the .deb/.rpm)
+	@printf '$(SERVICE_UNIT)' > $(ARCHBUILD_DIR)/usr/lib/systemd/user/$(BINARY)@.service
+	@# Sanity check: the unit must contain single %i/%h specifiers. A leftover
+	@# '%%i' means the escaping regressed and the instance never expands.
+	@grep -q '[^%]%i' $(ARCHBUILD_DIR)/usr/lib/systemd/user/$(BINARY)@.service || { echo "❌ unit missing %i instance specifier"; exit 1; }
+	@if grep -q '%%i' $(ARCHBUILD_DIR)/usr/lib/systemd/user/$(BINARY)@.service; then echo "❌ unit contains escaped '%%i' (instance specifier broken)"; exit 1; fi
+	@if command -v systemd-analyze &>/dev/null; then systemd-analyze verify $(ARCHBUILD_DIR)/usr/lib/systemd/user/$(BINARY)@.service || echo "⚠️  systemd-analyze verify reported issues (see above)"; fi
+	@# .PKGINFO metadata (pacman requires it at the archive root). size is the
+	@# installed payload size in bytes, as makepkg reports it.
+	@SIZE=$$(find $(ARCHBUILD_DIR) -type f -printf '%s\n' | awk '{s+=$$1} END {print s+0}'); \
+	{ \
+		echo "# Generated by onecloudriver Makefile (make arch)"; \
+		echo "pkgname = $(BINARY)"; \
+		echo "pkgbase = $(BINARY)"; \
+		echo "pkgver = $(PKG_VERSION)-$(PKG_RELEASE)"; \
+		echo "pkgdesc = Native OneDrive filesystem for Linux"; \
+		echo "url = https://github.com/FROSADO/onecloudriver"; \
+		echo "builddate = $$(date +%s)"; \
+		echo "packager = OneCloudRiver <dev@onecloudriver.local>"; \
+		echo "size = $$SIZE"; \
+		echo "arch = $(PKG_ARCH)"; \
+		echo "license = GPL-3.0-or-later"; \
+		echo "depend = fuse3"; \
+		echo "xdata = pkgtype=pkg"; \
+	} > $(ARCHBUILD_DIR)/.PKGINFO
+	@# .MTREE file manifest (what pacman -Qkk verifies against), built the same
+	@# way makepkg does: dotglob+globstar list, mtree format, gzip -n.
+	@cd $(ARCHBUILD_DIR) && export LC_COLLATE=C && shopt -s dotglob globstar && \
+		printf '%s\0' **/* | \
+		LANG=C bsdtar -cnf - --format=mtree \
+			--options='!all,use-set,type,uid,gid,mode,time,size,sha256,link' \
+			--uid 0 --gid 0 --uname root --gname root \
+			--null --files-from - --exclude .MTREE | gzip -c -f -n > .MTREE
+	@# Build the archive with root-owned entries, zstd -19, in the project root
+	@cd $(ARCHBUILD_DIR) && set -o pipefail && export LC_COLLATE=C && shopt -s dotglob globstar && \
+		printf '%s\0' **/* | \
+		LANG=C bsdtar --no-fflags --no-read-sparse -cnf - --null --files-from - \
+			--uid 0 --gid 0 --uname root --gname root | \
+		zstd -q -c -T0 -19 > $(CURDIR)/$(PKG_FILE)
+	@rm -rf $(ARCHBUILD_DIR)
+	@# Self-check: the .PKGINFO inside the built package must carry the
+	@# required pacman fields — a truncated/corrupt package fails here.
+	@for field in pkgname pkgver pkgdesc url arch license depend; do \
+		bsdtar -xOf $(PKG_FILE) .PKGINFO 2>/dev/null | grep -q "^$$field = " || { \
+			echo "❌ $(PKG_FILE): .PKGINFO missing required field '$$field'"; \
+			rm -f $(PKG_FILE); exit 1; }; \
+	done
+	@echo ""
+	@echo "✅ $(PKG_FILE) generated ($$(du -h $(PKG_FILE) | cut -f1))"
+	@echo ""
+	@echo " To install:"
+	@echo "   sudo pacman -U ./$(PKG_FILE)"
+	@echo ""
+	@echo " To view the manual:"
+	@echo "   man $(BINARY)"
+	@echo ""
+	@echo " Package contents:"
+	@bsdtar -tvf $(PKG_FILE)
+
 # ──── Release ────
 
 # release: Automates the GitHub release process (scripts/release.sh).
@@ -645,6 +795,7 @@ help:
 	@echo "  dist                  Generate distribution zip (binary + manual)"
 	@echo "  deb                   Generate .deb package (binary + man page)"
 	@echo "  rpm                   Generate .rpm package (binary + man page)"
+	@echo "  arch                  Generate .pkg.tar.zst package (Arch/CachyOS)"
 	@echo "  release               Interactive release automation (scripts/release.sh)"
 	@echo "  release-check         Pre-flight checklist for a new release (read-only)"
 	@echo "  docs                  Generate docs/api/ with go doc -all"

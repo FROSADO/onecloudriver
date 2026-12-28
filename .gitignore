@@ -15,6 +15,7 @@ __debug_bin*
 *.snap
 *.deb
 *.rpm
+*.pkg.tar.zst
 *.zip
 tmux-*.log
 

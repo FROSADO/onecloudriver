@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -183,4 +184,44 @@ func TestApplyPreWarmDepthFlag(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestParseCacheMaxSize covers the --cache-max-size parsing and the overflow
+// guard (gosec G115, issue #169): values above math.MaxInt64 must be rejected
+// instead of wrapping around to a negative "unlimited" size.
+func TestParseCacheMaxSize(t *testing.T) {
+	tests := []struct {
+		name    string
+		input   string
+		want    int64
+		wantErr bool
+	}{
+		{name: "plain bytes", input: "1024", want: 1024},
+		{name: "SI megabytes", input: "500MB", want: 500_000_000},
+		{name: "binary gibibytes", input: "1GiB", want: 1 << 30},
+		{name: "max int64", input: "9223372036854775807", want: math.MaxInt64},
+		{name: "max int64 exceeded by one", input: "9223372036854775808", wantErr: true},
+		{name: "far above int64", input: "100EiB", wantErr: true},
+		{name: "negative", input: "-1GB", wantErr: true},
+		{name: "not a size", input: "lots", wantErr: true},
+		{name: "empty", input: "", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseCacheMaxSize(tt.input)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("parseCacheMaxSize(%q) = %d, want error", tt.input, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseCacheMaxSize(%q) unexpected error: %v", tt.input, err)
+			}
+			if got != tt.want {
+				t.Errorf("parseCacheMaxSize(%q) = %d, want %d", tt.input, got, tt.want)
+			}
+		})
+	}
 }

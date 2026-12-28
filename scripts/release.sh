@@ -18,7 +18,7 @@
 #      release before tagging (CONTRIBUTING.md → Releasing; bench/perf/README.md).
 #   6. Commits, creates the annotated tag vX.Y.Z and pushes branch + tag.
 #   7. The existing .github/workflows/release.yml builds the artifacts
-#      (zip, .deb, .rpm) and creates the GitHub Release automatically.
+#      (zip, .deb, .rpm, .pkg.tar.zst) and creates the GitHub Release automatically.
 #   8. Monitors the workflow run and verifies the release.
 #
 # Usage:

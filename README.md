@@ -97,6 +97,25 @@ sudo zypper install ./onecloudriver-0.1.4-1.x86_64.rpm
 The .rpm installs the binary to `/usr/local/bin`, the man page (`man onecloudriver`),
 the systemd user service template and the documentation under `/usr/share/doc/onecloudriver/`.
 
+### From .pkg.tar.zst package (Arch Linux / CachyOS)
+
+```bash
+# Download the pacman package
+wget https://github.com/FROSADO/onecloudriver/releases/download/v0.1.4/onecloudriver-0.1.4-1-x86_64.pkg.tar.zst
+```
+
+Install it with pacman (works on Arch Linux, CachyOS, Manjaro, EndeavourOS and
+any Arch derivative; `fuse3` comes from the official repositories and is resolved
+automatically):
+
+```bash
+sudo pacman -U ./onecloudriver-0.1.4-1-x86_64.pkg.tar.zst
+```
+
+The package installs the binary to `/usr/local/bin`, both man pages, the systemd
+user service template, the documentation under `/usr/share/doc/onecloudriver/` and
+the license under `/usr/share/licenses/onecloudriver/`.
+
 ### From source
 
 ```bash
@@ -118,6 +137,9 @@ sudo apt-get install fuse3
 
 # Fedora
 sudo dnf install fuse3-libs fuse3
+
+# Arch Linux / CachyOS
+sudo pacman -S fuse3
 ```
 
 ## ✅ Verifying release artifacts
@@ -268,6 +290,7 @@ make coverage
 make dist          # Zip with binary + manual
 make deb           # .deb package
 make rpm           # .rpm package (requires rpm-build)
+make arch          # .pkg.tar.zst package for Arch/CachyOS (requires bsdtar + zstd)
 
 # Release
 make release-check # Pre-flight release checklist (read-only)
@@ -306,7 +329,7 @@ What the script does:
    (`docs/MANUAL*.md`, man pages).
 6. **Commit + tag + push** — commits the changes, creates the annotated tag `vX.Y.Z`
    and pushes it. The [Release workflow](.github/workflows/release.yml) then builds
-   the artifacts (zip, `.deb`, `.rpm`) and creates the GitHub Release.
+   the artifacts (zip, `.deb`, `.rpm`, `.pkg.tar.zst`) and creates the GitHub Release.
 7. **Monitoring** — watches the workflow run and verifies the published release.
 
 > **Requirements:** [GitHub CLI](https://cli.github.com/) authenticated (`gh auth login`).
