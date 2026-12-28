@@ -34,13 +34,13 @@ O con el gestor de paquetes de tu distro (requiere `fuse3`, que se resuelve auto
 
 ```bash
 # Fedora / RHEL 8+ / Rocky Linux / AlmaLinux
-sudo dnf install ./onecloudriver-0.1.4-1.x86_64.rpm
+sudo dnf install ./onecloudriver-0.1.7-1.x86_64.rpm
 
 # RHEL / CentOS 7 (antiguos)
-sudo yum install ./onecloudriver-0.1.4-1.x86_64.rpm
+sudo yum install ./onecloudriver-0.1.7-1.x86_64.rpm
 
 # openSUSE
-sudo zypper install ./onecloudriver-0.1.4-1.x86_64.rpm
+sudo zypper install ./onecloudriver-0.1.7-1.x86_64.rpm
 ```
 
 El paquete instala el binario en `/usr/local/bin`, la página de manual (`man onecloudriver`),
@@ -51,7 +51,7 @@ la plantilla de servicio systemd y la documentación en `/usr/share/doc/onecloud
 Para Arch Linux y sus derivados (CachyOS, Manjaro, EndeavourOS, ...):
 
 ```bash
-sudo pacman -U ./onecloudriver-0.1.4-1-x86_64.pkg.tar.zst
+sudo pacman -U ./onecloudriver-0.1.7-1-x86_64.pkg.tar.zst
 ```
 
 `fuse3` se resuelve automáticamente desde los repositorios oficiales. El paquete
