@@ -43,7 +43,7 @@ synchronization and asynchronous uploads.
 
 Requirements:
 
-- Go 1.26.7+ (see `go.mod`)
+- Go 1.26.12+ (see `go.mod`)
 - Linux with FUSE (`fuse3`) for the integration tests
 - `make` for the common tasks
 
